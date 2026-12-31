@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const mem = new Map();
+globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+const { addInquiry, inquiries, invalidFields, overrides, reset, saveProduct, setStatus } = await import('../src/store.js');
+const { PRODUCTS } = await import('../src/products.js');
+
+const good = { type: 'quote', product: 'ir-16', company: 'A', name: 'B', country: 'C', email: 'a@b.co', message: 'hi', consent: 'on' };
+
+test('문의 검증', () => {
+  assert.deepEqual(invalidFields(good), []);
+  assert.deepEqual(invalidFields({ ...good, email: 'a@b', name: '  ', consent: undefined }), ['name', 'email', 'consent']);
+  assert.deepEqual(invalidFields({ ...good, type: 'toString' }), ['type']);
+});
+
+test('문의 접수, 상태 변경, 초기화', () => {
+  const before = inquiries().length;
+  const { id } = addInquiry(good, 'en');
+  assert.notEqual(addInquiry(good, 'ko').id, id);
+  setStatus(id, 'done');
+  assert.equal(inquiries().length, before + 2);
+  assert.equal(inquiries().find((q) => q.id === id).status, 'done');
+  saveProduct('ir-16', { visible: false });
+  assert.equal(overrides()['ir-16'].visible, false);
+  reset();
+  assert.equal(inquiries().length, before);
+  assert.deepEqual(overrides(), {});
+});
+
+test('제품의 국문·영문 사양 개수가 같다', () => {
+  for (const p of PRODUCTS) assert.equal(p.specs.ko.length, p.specs.en.length, p.slug);
+});
+
+test('모든 페이지의 내부 링크가 실제 파일을 가리킨다', () => {
+  const pages = readdirSync('docs', { recursive: true }).filter((f) => f.endsWith('.html'));
+  assert.equal(pages.length, 22);
+  for (const f of pages) {
+    const html = readFileSync(join('docs', f), 'utf8');
+    assert.ok(!html.includes('undefined'), f);
+    for (const [, url] of html.matchAll(/(?:href|src)="(?!https?:|#)([^"?#]*)/g)) {
+      const target = join('docs', dirname(f), url);
+      assert.ok(existsSync(url.endsWith('/') ? join(target, 'index.html') : target), `${f}: ${url}`);
+    }
+  }
+});

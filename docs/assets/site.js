@@ -1,5 +1,5 @@
-import { color, onset, positives, progress } from './reaction.js';
-import { addInquiry, invalidFields, overrides } from './store.js';
+import { color, onset, positives, progress } from './reaction.js?v=8548f940';
+import { addInquiry, invalidFields, overrides } from './store.js?v=8548f940';
 
 const lang = document.documentElement.lang;
 const $ = (s) => document.querySelector(s);

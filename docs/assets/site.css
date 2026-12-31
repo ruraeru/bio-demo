@@ -66,20 +66,19 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:24px;font-size:14
 .card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;transition:border-color .15s var(--ease)}
 .card:hover{border-color:var(--ink3)}
 .art{display:block;width:100%;height:auto;overflow:visible}
-.card .art{background:var(--tint);padding:28px;height:240px}
+.card .art{background:var(--tint);aspect-ratio:3/2}
 .tint .card .art{background:var(--bg)}
 .card-body{display:flex;flex-direction:column;gap:4px;padding:20px 24px 24px}
 .card strong{font-size:18px;line-height:28px}
 .card-body span{color:var(--ink2);font-size:16px;margin-top:4px}
 .lead{grid-template-columns:7fr 5fr}
 .lead .card:first-child{grid-row:span 2}
-.lead .card:first-child .art{flex:1;height:auto;min-height:320px;padding:40px}
+.lead .card:first-child .art{flex:1;aspect-ratio:auto;min-height:320px}
 .lead .card:first-child strong{font-size:24px}
-.lead .card:not(:first-child) .art{height:212px;padding:24px}
+.lead .card:not(:first-child) .art{height:212px;aspect-ratio:auto}
 .rows{border-top:1px solid var(--line2)}
-.row{display:grid;grid-template-columns:240px minmax(0,5fr) minmax(0,4fr);gap:40px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);text-decoration:none}
-.thumb{display:block;background:var(--tint);border-radius:12px;padding:20px;transition:background-color .15s var(--ease)}
-.thumb .art{height:140px}
+.row{display:grid;grid-template-columns:192px minmax(0,5fr) minmax(0,4fr);gap:40px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.thumb{display:block;background:var(--tint);border-radius:12px;transition:background-color .15s var(--ease)}
 .row:hover .thumb{background:#ebe2e1}
 .row:hover strong{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .row-body strong{display:block;font-size:24px;line-height:32px;margin:4px 0 8px}
@@ -104,8 +103,7 @@ footer p{font-size:14px;color:var(--ink3)}
 .filters button:hover{background:var(--tint)}
 .filters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .empty{padding:48px 0;color:var(--ink2)}
-.stage{background:var(--tint);border-radius:16px;padding:48px}
-.stage .art{max-height:400px}
+.stage{background:var(--tint);border-radius:16px}
 .detail{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:center;margin:16px 0 72px}
 .detail h1{margin:8px 0 16px}
 .detail p{color:var(--ink2)}
@@ -170,12 +168,11 @@ details form{padding:4px 20px 24px}
 .hero .wrap,.lead,.detail,.about,.cols,.contact,.inbox{grid-template-columns:minmax(0,1fr)}
 .hero .wrap{gap:32px;padding-top:48px;padding-bottom:48px}
 .grid:not(.lead){grid-template-columns:repeat(2,minmax(0,1fr))}
-.lead .card:first-child .art{padding:24px;min-height:0}
+.lead .card:first-child .art{min-height:0}
 .detail,.about,.cols,.contact{gap:32px}
-.stage{padding:24px}
 .flow{grid-template-columns:1fr;gap:32px}
 .dots{margin-bottom:12px}
-.row{grid-template-columns:200px minmax(0,1fr);gap:24px}
+.row{grid-template-columns:160px minmax(0,1fr);gap:24px}
 .facts{grid-column:2}
 .cta .wrap{flex-direction:column;align-items:flex-start}
 #rows{border-right:0;border-bottom:1px solid var(--line2)}
@@ -187,8 +184,6 @@ details form{padding:4px 20px 24px}
 .row{grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
 .facts{grid-column:1/-1}
 .dots{max-width:136px}
-.thumb{padding:12px}
-.thumb .art{height:72px}
 .row-body strong{font-size:18px;line-height:28px}
 .menu{display:block}
 .top .wrap{padding-top:12px;padding-bottom:12px}

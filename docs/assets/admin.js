@@ -1,5 +1,5 @@
-import { PRODUCTS } from './products.js';
-import { STATUSES, TYPES, inquiries, overrides, reset, saveProduct, setStatus } from './store.js';
+import { PRODUCTS } from './products.js?v=8548f940';
+import { STATUSES, TYPES, inquiries, overrides, reset, saveProduct, setStatus } from './store.js?v=8548f940';
 
 const $ = (s) => document.querySelector(s);
 // 문의 내용은 외부 입력이므로 항상 textContent로만 넣는다.

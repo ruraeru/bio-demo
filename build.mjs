@@ -1,4 +1,5 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PRODUCTS, CATEGORIES } from './src/products.js';
 import { TYPES } from './src/store.js';
@@ -9,11 +10,14 @@ import { MINUTES, color, positives } from './src/reaction.js';
 const SITE = 'https://ruraeru.github.io/bio-demo/';
 const OUT = 'docs/';
 const START = 20; // 첫 화면에 보여 줄 반응 시간(분)
+// 배포 직후 브라우저에 남은 예전 CSS·JS가 새 HTML에 섞이지 않도록 주소에 내용 해시를 붙인다.
+const ASSETS = Object.fromEntries(['site.css', 'site.js', 'admin.js', 'store.js', 'products.js', 'reaction.js'].map((f) => [f, readFileSync(`src/${f}`, 'utf8')]));
+const V = `?v=${createHash('sha256').update(Object.values(ASSETS).join('')).digest('hex').slice(0, 8)}`;
 const bySlug = Object.fromEntries(PRODUCTS.map((p) => [p.slug, p]));
 
 const head = (title, desc, up, extra = '') => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
-<link rel="icon" href="${up}assets/icon.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="${up}assets/site.css">${extra}`;
+<link rel="icon" href="${up}assets/icon.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="${up}assets/site.css${V}">${extra}`;
 const mark = '<svg class="mark" viewBox="0 0 30 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#d6336f"/><circle cx="21" cy="9" r="8" fill="#f2bd1d"/></svg>';
 
 // path는 언어 폴더 아래 경로('' | 'about/' | 'products/x/'). 모든 링크는 상대 경로라 어느 주소에 올려도 동작한다.
@@ -23,7 +27,7 @@ function page(lang, path, title, main, current) {
   const link = (key) => `<a href="${root}${key}/"${current === key ? ' aria-current="page"' : ''}>${t.nav[key]}</a>`;
   const alt = ['ko', 'en'].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${l}/${path}">`).join('');
   write(`${lang}/${path}index.html`, `<!doctype html><html lang="${lang}"><head>${head(title ? `${title} | ${t.brand}` : `${t.brand} | ${t.heroH}`, t.desc, up, alt)}
-<script type="module" src="${up}assets/site.js"></script></head><body>${defs}
+<script type="module" src="${up}assets/site.js${V}"></script></head><body>${defs}
 <a class="skip" href="#main">${t.skip}</a>
 <div class="demo"><div class="wrap"><span>${t.demo}</span><a href="${up}admin/">${t.admin}</a></div></div>
 <header class="top"><div class="wrap"><a class="logo" href="${root || './'}">${mark}${t.brand}</a>
@@ -89,7 +93,7 @@ ${field(t, 'message', 'rows="5" maxlength="2000"', 'textarea')}
 
 write('index.html', `<!doctype html><html lang="ko"><head>${head('온담웰 Ondamwell', T.ko.desc, '')}<script>location.replace(/^ko/i.test(navigator.language)?'ko/':'en/')</script></head><body><main class="wrap block"><p><a href="ko/">한국어</a></p><p><a href="en/">English</a></p></main></body></html>`);
 
-write('admin/index.html', `<!doctype html><html lang="ko"><head>${head('관리자 | 온담웰', '데모 관리자 화면', '../')}<script type="module" src="../assets/admin.js"></script></head><body class="admin">
+write('admin/index.html', `<!doctype html><html lang="ko"><head>${head('관리자 | 온담웰', '데모 관리자 화면', '../')}<script type="module" src="../assets/admin.js${V}"></script></head><body class="admin">
 <header class="top"><div class="wrap"><a class="logo" href="../ko/">${mark}온담웰 관리자</a><nav class="open"><a href="../ko/">국문 사이트</a><a href="../en/">영문 사이트</a></nav></div></header>
 <main class="wrap"><p class="notice">데모라서 로그인을 생략했습니다. 모든 변경은 이 브라우저에만 저장됩니다. <button class="text" id="reset">처음 상태로 되돌리기</button></p>
 <div class="filters" role="group" aria-label="관리 메뉴"><button aria-pressed="true" data-tab="inquiries">문의</button><button aria-pressed="false" data-tab="products">제품</button></div>
@@ -99,4 +103,4 @@ write('admin/index.html', `<!doctype html><html lang="ko"><head>${head('관리�
 
 write('.nojekyll', '');
 write('assets/icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="11" cy="16" r="9" fill="#d6336f"/><circle cx="21" cy="16" r="9" fill="#f2bd1d"/></svg>');
-for (const f of ['site.css', 'site.js', 'admin.js', 'store.js', 'products.js', 'reaction.js']) cpSync(`src/${f}`, `${OUT}assets/${f}`);
+for (const [f, body] of Object.entries(ASSETS)) write(`assets/${f}`, body.replace(/from '(\.\/[\w]+\.js)'/g, `from '$1${V}'`));

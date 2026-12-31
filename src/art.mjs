@@ -42,7 +42,7 @@ const readerWells = Array.from({ length: 16 }, (_, i) => {
   return `<ellipse cx="${x}" cy="${y}" rx="${row ? 12 : 11.2}" ry="${row ? 9.6 : 8.8}" fill="${HUE['yppypyyppppypppp'[i]]}"/><ellipse cx="${x}" cy="${y}" rx="${row ? 12 : 11.2}" ry="${row ? 9.6 : 8.8}" fill="url(#dip)"/>`;
 }).join('');
 
-// [viewBox, 그림]. viewBox를 물체에 맞춰 잘라 카드 안에서 크게 보이게 한다.
+// [viewBox, 그림]. viewBox는 물체에 딱 맞춘 범위다.
 const ART = {
   strip: ['0 10 320 170', () => `${shadow(162, 160, 130, 7)}${[...'yppypypp'].map((k, i) => tube(16 + i * 36.6, k)).join('')}<rect x="8" y="32" width="305" height="11" rx="4" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${15 + i * 36.6}" y="22" width="34" height="11" rx="4" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/>`).join('')}`],
   kit: ['0 6 320 220', () => `${shadow(162, 210, 136)}<path d="M52 20h216l34 70H18Z" fill="#fff" stroke="#a8999e" stroke-width=".8"/><path d="M62 27h196l25 57H37Z" fill="#cfc5c8"/>${Array.from({ length: 24 }, (_, i) => { const row = Math.floor(i / 8), gap = 23 + row * 1.8; return `<ellipse cx="${160 + (i % 8 - 3.5) * gap}" cy="${38 + row * 17}" rx="${8 + row * 0.6}" ry="${5.6 + row * 0.6}" fill="${HUE['pppppppppypppppppppppypp'[i]]}"/><ellipse cx="${160 + (i % 8 - 3.5) * gap}" cy="${38 + row * 17}" rx="${8 + row * 0.6}" ry="${5.6 + row * 0.6}" fill="url(#dip)"/>`; }).join('')}<path d="M18 90h284v110a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8Z" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/><path d="M18 90h284v5H18Z" fill="#3a1a25" opacity=".08"/><circle cx="50" cy="132" r="8" fill="${PINK}"/><circle cx="69" cy="132" r="8" fill="${YELLOW}"/><text x="42" y="182" font-size="28" font-weight="500" fill="#221a1d">OD-E3</text>`],
@@ -52,5 +52,14 @@ const ART = {
   tube: ['10 8 180 262', () => `${shadow(80, 256, 34, 7)}${shadow(150, 256, 16, 5)}<path d="M54 62h50v166a25 25 0 0 1-50 0Z" fill="#fff"/><path d="M55 148h48v80a24 24 0 0 1-48 0Z" fill="${PINK}"/><ellipse cx="79" cy="148" rx="24" ry="5" fill="#fff" opacity=".45"/><path d="M54 62h50v166a25 25 0 0 1-50 0Z" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/>${cap(48, 16, 62, 48, '#7c1a40')}<path d="M150 252V76" stroke="#cfc5c8" stroke-width="5" stroke-linecap="round"/><rect x="142" y="24" width="16" height="58" rx="8" fill="#fff"/><rect x="142" y="24" width="16" height="58" rx="8" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/>`],
 };
 
+// 모든 그림을 3:2 화면에 놓는다. 숫자는 화면을 채우는 비율로, 큰 장비와 작은 소모품의 크기 차이를 보여 준다.
+const FILL = { reader: 0.86, kit: 0.68, strip: 0.62, bottle: 0.7, bottle2: 0.7, tube: 0.74 };
+
+function frame(key) {
+  const [x, y, w, h] = ART[key][0].split(' ').map(Number);
+  const W = Math.max(w, h * 1.5) / FILL[key], H = W / 1.5;
+  return [x + w / 2 - W / 2, y + h / 2 - H / 2, W, H].map((n) => +n.toFixed(1)).join(' ');
+}
+
 export const art = (key, label = '') =>
-  `<svg class="art" viewBox="${ART[key][0]}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${ART[key][1]()}</svg>`;
+  `<svg class="art" viewBox="${frame(key)}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${ART[key][1]()}</svg>`;

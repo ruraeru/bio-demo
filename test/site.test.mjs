@@ -55,3 +55,11 @@ test('반응 모형: 시작은 모두 음성, 끝나면 변하는 중인 웰이 
   assert.equal(color(0), 'rgb(214 51 111)');
   assert.equal(color(1), 'rgb(242 189 29)');
 });
+
+test('CSS·JS 주소에 모두 같은 버전이 붙는다', () => {
+  const files = readdirSync('docs', { recursive: true }).filter((f) => /\.(html|js)$/.test(f));
+  const refs = files.flatMap((f) => [...readFileSync(join('docs', f), 'utf8').matchAll(/(?:assets\/\w+\.(?:css|js)|from '\.\/\w+\.js)([^"']*)/g)].map((m) => m[1]));
+  assert.ok(refs.length > 40);
+  assert.equal(new Set(refs).size, 1);
+  assert.match(refs[0], /^\?v=[0-9a-f]{8}$/);
+});

@@ -4,9 +4,11 @@ import { PRODUCTS, CATEGORIES } from './src/products.js';
 import { TYPES } from './src/store.js';
 import { T } from './src/text.mjs';
 import { art, plate, defs } from './src/art.mjs';
+import { MINUTES, color, positives } from './src/reaction.js';
 
 const SITE = 'https://ruraeru.github.io/bio-demo/';
 const OUT = 'docs/';
+const START = 20; // 첫 화면에 보여 줄 반응 시간(분)
 const bySlug = Object.fromEntries(PRODUCTS.map((p) => [p.slug, p]));
 
 const head = (title, desc, up, extra = '') => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -38,19 +40,28 @@ function write(file, body) {
 
 const card = (p, lang, root) => `<a class="card" data-product="${p.slug}" data-cat="${p.cat}" href="${root}products/${p.slug}/">${art(p.art)}<span class="card-body"><small>${CATEGORIES[p.cat][lang]}</small><strong data-f="name">${p.name[lang]}</strong><span data-f="summary">${p.summary[lang]}</span></span></a>`;
 
+// 점 하나가 1분이다. 증폭 단계의 점만 분홍에서 노랑으로 변한다.
+const dots = (name, time, t) => {
+  const n = parseInt(time);
+  return Array.from({ length: n }, (_, i) => `<i${name === t.flow[2][0] ? ` style="background:${color(Math.min(1, Math.max(0, (i - 12) / 8)))}"` : ''}></i>`).join('');
+};
+
+const row = (p, lang, root) => `<a class="row" data-product="${p.slug}" data-cat="${p.cat}" href="${root}products/${p.slug}/"><span class="thumb">${art(p.art)}</span><span class="row-body"><small>${CATEGORIES[p.cat][lang]}</small><strong data-f="name">${p.name[lang]}</strong><span data-f="summary">${p.summary[lang]}</span></span><span class="facts">${p.specs[lang].slice(0, 3).map(([k, v]) => `<span><small>${k}</small> ${v}</span>`).join('')}</span></a>`;
+
 const cta = (t, root) => `<section class="cta"><div class="wrap"><div><h2>${t.ctaH}</h2><p>${t.ctaP}</p></div><a class="btn" href="${root}contact/">${t.ctaB}</a></div></section>`;
 
 rmSync(OUT, { recursive: true, force: true });
 
 for (const lang of ['ko', 'en']) {
   page(lang, '', '', (t, root) => `<section class="hero"><div class="wrap"><div class="hero-text"><h1>${t.heroH}</h1><p>${t.heroP}</p><div class="actions"><a class="btn" href="products/">${t.seeProducts}</a><a class="btn ghost" href="contact/">${t.ask}</a></div></div>
-<figure>${plate(t.plateAlt)}<figcaption><span><i class="dot y"></i>${t.pos}</span><span><i class="dot p"></i>${t.neg}</span><span class="cap">${t.plateCap}</span></figcaption></figure></div></section>
+<div class="timer"><p class="figure"><strong><span id="minute">${START}</span>${t.min}</strong><span>${t.pos} <span id="positive">${positives(START)}</span> / 96${t.wells}</span></p><label for="time">${t.time}</label><input type="range" id="time" min="0" max="${MINUTES}" value="${START}" autocomplete="off" data-text="${t.timeText}"><p class="ends"><span>0${t.min}</span><span>${MINUTES}${t.min}</span></p></div>
+<figure><div class="bench">${plate(START, t.plateAlt)}</div><figcaption><span><i class="dot y"></i>${t.pos}</span><span><i class="dot p"></i>${t.neg}</span><span>${t.plateCap}</span></figcaption></figure></div></section>
 <section class="block"><div class="wrap"><div class="head"><div><h2>${t.prodH}</h2><p>${t.prodP}</p></div><a class="more" href="products/">${t.all}</a></div><div class="grid lead">${['ir-16', 'respi-4', 'colormix'].map((s) => card(bySlug[s], lang, root)).join('')}</div></div></section>
-<section class="block tint"><div class="wrap"><h2>${t.flowH}</h2><ol class="flow">${t.flow.map(([name, time, text, slug]) => `<li><span class="time">${time}</span><h3>${name}</h3><p>${text}</p><a data-product="${slug}" href="products/${slug}/"><span data-f="name">${bySlug[slug].name[lang]}</span></a></li>`).join('')}</ol></div></section>${cta(t, root)}`);
+<section class="block tint"><div class="wrap"><h2>${t.flowH}</h2><ol class="flow">${t.flow.map(([name, time, text, slug]) => `<li><span class="dots" aria-hidden="true">${dots(name, time, t)}</span><h3>${name} <span>${time}</span></h3><p>${text}</p><a data-product="${slug}" href="products/${slug}/"><span data-f="name">${bySlug[slug].name[lang]}</span></a></li>`).join('')}</ol></div></section>${cta(t, root)}`);
 
   page(lang, 'products/', T[lang].listH, (t, root) => `<section class="block first"><div class="wrap"><h1>${t.listH}</h1><p class="intro">${t.listP}</p>
 <div class="filters" role="group" aria-label="${t.filterAria}"><button aria-pressed="true" data-filter="">${t.filterAll}</button>${Object.entries(CATEGORIES).map(([k, c]) => `<button aria-pressed="false" data-filter="${k}">${c[lang]}</button>`).join('')}</div>
-<div class="grid" id="list">${PRODUCTS.map((p) => card(p, lang, root)).join('')}</div><p class="empty" id="empty" role="status" hidden>${t.empty}</p></div></section>`, 'products');
+<div class="rows" id="list">${PRODUCTS.map((p) => row(p, lang, root)).join('')}</div><p class="empty" id="empty" role="status" hidden>${t.empty}</p></div></section>`, 'products');
 
   for (const p of PRODUCTS) {
     const related = PRODUCTS.filter((x) => x.slug !== p.slug && x.cat !== p.cat).slice(0, 3);
@@ -88,4 +99,4 @@ write('admin/index.html', `<!doctype html><html lang="ko"><head>${head('관리�
 
 write('.nojekyll', '');
 write('assets/icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="11" cy="16" r="9" fill="#d6336f"/><circle cx="21" cy="16" r="9" fill="#f2bd1d"/></svg>');
-for (const f of ['site.css', 'site.js', 'admin.js', 'store.js', 'products.js']) cpSync(`src/${f}`, `${OUT}assets/${f}`);
+for (const f of ['site.css', 'site.js', 'admin.js', 'store.js', 'products.js', 'reaction.js']) cpSync(`src/${f}`, `${OUT}assets/${f}`);

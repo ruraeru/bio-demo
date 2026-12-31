@@ -1,48 +1,56 @@
-// 제품 그림과 웰플레이트를 SVG로 그린다. 분홍은 음성, 노랑은 양성.
-export const PINK = '#d6336f';
-export const YELLOW = '#f2bd1d';
+// 제품 그림과 웰플레이트를 SVG로 그린다. 분홍은 음성, 노랑은 양성. 빛은 항상 왼쪽 위에서 온다.
+import { color, onset, progress } from './reaction.js';
+
+const PINK = '#d6336f', YELLOW = '#f2bd1d';
+const HUE = { p: PINK, y: YELLOW };
 
 export const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<radialGradient id="wp" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#ee6d9b"/><stop offset=".6" stop-color="${PINK}"/><stop offset="1" stop-color="#a51d50"/></radialGradient>
-<radialGradient id="wy" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#ffe07a"/><stop offset=".6" stop-color="${YELLOW}"/><stop offset="1" stop-color="#c98c08"/></radialGradient>
-<radialGradient id="wo" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#ffb487"/><stop offset=".6" stop-color="#ee7f4b"/><stop offset="1" stop-color="#bd4f24"/></radialGradient>
-<linearGradient id="plastic" x1="0" x2="1"><stop offset="0" stop-color="#d9dadf"/><stop offset=".25" stop-color="#fafafb"/><stop offset=".7" stop-color="#eeeef1"/><stop offset="1" stop-color="#c6c7ce"/></linearGradient>
-<linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdfe"/><stop offset="1" stop-color="#dcdde2"/></linearGradient>
+<linearGradient id="dip" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#3a0d1f" stop-opacity=".5"/><stop offset=".32" stop-color="#3a0d1f" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".28"/></linearGradient>
+<linearGradient id="rim" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#b9adb1"/><stop offset=".5" stop-color="#ece6e8"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="deck" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9e3e4"/></linearGradient>
+<linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d1d3"/><stop offset="1" stop-color="#b9afb2"/></linearGradient>
+<linearGradient id="round" x1="0" x2="1"><stop offset="0" stop-color="#3a1a25" stop-opacity=".3"/><stop offset=".16" stop-color="#3a1a25" stop-opacity=".04"/><stop offset=".3" stop-color="#fff" stop-opacity=".5"/><stop offset=".44" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#3a1a25" stop-opacity=".05"/><stop offset="1" stop-color="#3a1a25" stop-opacity=".34"/></linearGradient>
+<filter id="soft" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
 </defs></svg>`;
 
-const FILL = { p: 'url(#wp)', y: 'url(#wy)', o: 'url(#wo)' };
-
-// 왼쪽(고농도)에서 오른쪽으로 희석될수록 음성이 늘어난다. 행마다 전환 지점이 조금씩 다르다.
-const CUTOFF = [7, 6, 7, 8, 6, 7, 7, 6];
-
-export function plate(label) {
-  const S = 60, X = 74, Y = 70;
-  let out = '';
+export function plate(minute, label) {
+  const S = 62, X = 82, Y = 74;
+  let wells = '', text = '';
   for (let r = 0; r < 8; r++) {
-    out += `<text x="38" y="${Y + r * S + 5}" class="pl">${'ABCDEFGH'[r]}</text>`;
+    text += `<text x="34" y="${Y + r * S + 4}">${'ABCDEFGH'[r]}</text>`;
     for (let c = 0; c < 12; c++) {
-      const k = c < CUTOFF[r] ? 'y' : c === CUTOFF[r] && r % 3 === 1 ? 'o' : 'p';
       const x = X + c * S, y = Y + r * S;
-      out += `<circle cx="${x}" cy="${y}" r="26" fill="#c9cad1"/><circle cx="${x}" cy="${y + 1.5}" r="25" fill="#fff"/><circle cx="${x}" cy="${y}" r="21.5" fill="${FILL[k]}"/><ellipse cx="${x - 7}" cy="${y - 9}" rx="6" ry="3.5" fill="#fff" opacity=".55" transform="rotate(-35 ${x - 7} ${y - 9})"/>`;
+      wells += `<circle cx="${x}" cy="${y}" r="27" fill="url(#rim)"/><circle class="well" data-r="${r}" data-c="${c}" cx="${x}" cy="${y}" r="23" fill="${color(progress(minute, onset(r, c)))}"/><circle cx="${x}" cy="${y}" r="23" fill="url(#dip)"/><path d="M${x - 12} ${y + 14}a18.5 18.5 0 0 0 24 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>`;
     }
   }
-  for (let c = 0; c < 12; c++) out += `<text x="${X + c * S}" y="32" class="pl">${c + 1}</text>`;
-  return `<svg class="plate" viewBox="0 0 780 540" role="img" aria-label="${label}"><path d="M22 4H758a18 18 0 0 1 18 18V518a18 18 0 0 1-18 18H40L4 500V22A18 18 0 0 1 22 4Z" fill="url(#shell)" stroke="#c3c4cb"/><path d="M26 11H754a15 15 0 0 1 15 15V514a15 15 0 0 1-15 15H43L11 497V26a15 15 0 0 1 15-15Z" fill="none" stroke="#fff" stroke-width="2"/>${out}</svg>`;
+  for (let c = 0; c < 12; c++) text += `<text x="${X + c * S}" y="34">${c + 1}</text>`;
+  return `<svg class="plate" viewBox="0 0 804 552" role="img" aria-label="${label}"><path d="M20 2H784a18 18 0 0 1 18 18V532a18 18 0 0 1-18 18H38L2 514V20A18 18 0 0 1 20 2Z" fill="url(#deck)" stroke="#cbc0c3"/><path d="M22 7H782a15 15 0 0 1 15 15V530a15 15 0 0 1-15 15H40L7 512V22A15 15 0 0 1 22 7Z" fill="none" stroke="#fff" stroke-width="2"/>${wells}<g class="axis">${text}</g></svg>`;
 }
 
-const tube = (x, y, k) => `<path d="M${x} ${y}h28v44l-8 42a6 6 0 0 1-12 0l-8-42Z" fill="#fff" fill-opacity=".8" stroke="#b9bac2"/><path d="M${x + 1.5} ${y + 34}h25v10l-7.6 41a5 5 0 0 1-9.8 0l-7.6-41Z" fill="${FILL[k]}"/><path d="M${x + 6} ${y + 6}v40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
-const shadow = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="7" fill="#1c1b20" opacity=".1"/>`;
+const shadow = (cx, cy, rx, ry = 9) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#3a1a25" opacity=".28" filter="url(#soft)"/>`;
 
-const bottle = (cap, liquid, code) => `${shadow(200, 262, 74)}<rect x="164" y="42" width="72" height="42" rx="6" fill="${cap}"/><path d="M174 46v34M186 46v34M198 46v34M210 46v34M222 46v34" stroke="#fff" stroke-opacity=".25" stroke-width="3"/><path d="M172 84h56v12c0 10 34 14 34 38v112a14 14 0 0 1-14 14h-96a14 14 0 0 1-14-14V134c0-24 34-28 34-38Z" fill="url(#plastic)" stroke="#b9bac2"/><path d="M141 160h118v84a12 12 0 0 1-12 12h-94a12 12 0 0 1-12-12Z" fill="${liquid}" opacity=".85"/><rect x="138" y="154" width="124" height="70" fill="#fff"/><circle cx="156" cy="173" r="6" fill="${PINK}"/><circle cx="170" cy="173" r="6" fill="${YELLOW}"/><text x="150" y="208" class="al">${code}</text>`;
+const tube = (x, k) => `<path d="M${x} 40h32v52l-9 58a7 7 0 0 1-14 0l-9-58Z" fill="#fff" fill-opacity=".75"/><path d="M${x + 1} 88h30v4l-9 57a6 6 0 0 1-12 0L${x + 1} 92Z" fill="${HUE[k]}"/><ellipse cx="${x + 16}" cy="88" rx="15" ry="3.5" fill="#fff" opacity=".45"/><path d="M${x} 40h32v52l-9 58a7 7 0 0 1-14 0l-9-58Z" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/>`;
 
+const ribs = (x, y, w, h) => Array.from({ length: Math.floor(w / 6) }, (_, i) => `<path d="M${x + 4 + i * 6} ${y + 5}v${h - 10}" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>`).join('');
+const cap = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}"/>${ribs(x, y, w, h)}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="url(#round)"/>`;
+
+const BOTTLE = 'M82 62h56v14c0 14 36 18 36 46v116a14 14 0 0 1-14 14H60a14 14 0 0 1-14-14V122c0-28 36-32 36-46Z';
+const bottle = (lid, liquid, code) => `${shadow(112, 252, 70)}<path d="${BOTTLE}" fill="#fbf8f8"/><path d="M47 128h126v110a13 13 0 0 1-13 13H60a13 13 0 0 1-13-13Z" fill="${liquid}"/><ellipse cx="110" cy="128" rx="63" ry="6" fill="#fff" opacity=".4"/><rect x="46" y="148" width="128" height="74" fill="#fff"/><path d="M46 148h128M46 222h128" stroke="#3a1a25" stroke-opacity=".12"/><path d="${BOTTLE}" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/><circle cx="66" cy="168" r="5" fill="${PINK}"/><circle cx="78" cy="168" r="5" fill="${YELLOW}"/><text x="61" y="206" font-size="24" font-weight="500" fill="#221a1d">${code}</text>${cap(76, 14, 68, 50, lid)}`;
+
+const readerWells = Array.from({ length: 16 }, (_, i) => {
+  const row = Math.floor(i / 8), gap = row ? 33 : 31, x = 240 + (i % 8 - 3.5) * gap, y = row ? 110 : 82;
+  return `<ellipse cx="${x}" cy="${y}" rx="${row ? 12 : 11.2}" ry="${row ? 9.6 : 8.8}" fill="${HUE['yppypyyppppypppp'[i]]}"/><ellipse cx="${x}" cy="${y}" rx="${row ? 12 : 11.2}" ry="${row ? 9.6 : 8.8}" fill="url(#dip)"/>`;
+}).join('');
+
+// [viewBox, 그림]. viewBox를 물체에 맞춰 잘라 카드 안에서 크게 보이게 한다.
 const ART = {
-  strip: () => `${shadow(200, 218, 150)}<rect x="52" y="104" width="296" height="14" rx="5" fill="url(#shell)" stroke="#b9bac2"/>${['y', 'p', 'p', 'y', 'p', 'p', 'y', 'p'].map((k, i) => tube(62 + i * 35.5, 118, k)).join('')}${Array.from({ length: 8 }, (_, i) => `<rect x="${60 + i * 35.5}" y="92" width="32" height="13" rx="4" fill="#fff" stroke="#b9bac2"/>`).join('')}`,
-  kit: () => `${shadow(200, 254, 142)}<path d="M66 118h268v122a10 10 0 0 1-10 10H76a10 10 0 0 1-10-10Z" fill="url(#shell)" stroke="#b9bac2"/><path d="M66 118 92 58h216l26 60Z" fill="#ececf0" stroke="#b9bac2"/><path d="M84 112 102 68h196l18 44Z" fill="#cfd0d7"/>${Array.from({ length: 12 }, (_, i) => `<circle cx="${126 + (i % 6) * 30}" cy="${80 + Math.floor(i / 6) * 20}" r="8" fill="${FILL[i % 5 === 0 ? 'y' : 'p']}" stroke="#fff" stroke-width="2"/>`).join('')}<rect x="66" y="146" width="268" height="74" fill="#fff"/><circle cx="94" cy="183" r="11" fill="${PINK}"/><circle cx="119" cy="183" r="11" fill="${YELLOW}"/><text x="146" y="190" class="al">OD-E3</text>`,
-  bottle: () => bottle('#8f1c48', PINK, 'OD-CM'),
-  bottle2: () => bottle('#4b4c55', '#cdd3dc', 'OD-QL'),
-  reader: () => `${shadow(200, 252, 150)}<path d="M84 74h232a16 16 0 0 1 16 14l14 138a18 18 0 0 1-18 20H72a18 18 0 0 1-18-20L68 88a16 16 0 0 1 16-14Z" fill="url(#shell)" stroke="#b9bac2"/><rect x="92" y="92" width="216" height="52" rx="8" fill="#3a3b43"/>${Array.from({ length: 16 }, (_, i) => `<circle cx="${109 + (i % 8) * 26}" cy="${107 + Math.floor(i / 8) * 22}" r="8" fill="${FILL['ypypppyyyppppypp'[i]]}"/>`).join('')}<rect x="84" y="158" width="150" height="72" rx="8" fill="#1f2026"/><text x="98" y="184" fill="#fff" font-size="17" font-weight="500">65.0°C</text><text x="98" y="210" fill="#b7b8c1" font-size="13">18:24 / 30:00</text><path d="M182 190c18 0 14-18 40-20" fill="none" stroke="${YELLOW}" stroke-width="3" stroke-linecap="round"/><circle cx="282" cy="194" r="18" fill="#fff" stroke="#b9bac2"/><circle cx="282" cy="194" r="6" fill="${PINK}"/>`,
-  tube: () => `${shadow(188, 262, 40)}${shadow(262, 262, 16)}<rect x="160" y="34" width="56" height="42" rx="6" fill="#8f1c48"/><path d="M168 38v34M178 38v34M188 38v34M198 38v34M208 38v34" stroke="#fff" stroke-opacity=".25" stroke-width="3"/><path d="M165 76h46v160a23 23 0 0 1-46 0Z" fill="url(#plastic)" stroke="#b9bac2"/><path d="M167 172h42v64a21 21 0 0 1-42 0Z" fill="url(#wp)" opacity=".85"/><path d="M175 84v132" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M262 256V78" stroke="#c6c7ce" stroke-width="5" stroke-linecap="round"/><rect x="255" y="40" width="14" height="46" rx="7" fill="#fff" stroke="#b9bac2"/>`,
+  strip: ['0 10 320 170', () => `${shadow(162, 160, 130, 7)}${[...'yppypypp'].map((k, i) => tube(16 + i * 36.6, k)).join('')}<rect x="8" y="32" width="305" height="11" rx="4" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${15 + i * 36.6}" y="22" width="34" height="11" rx="4" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/>`).join('')}`],
+  kit: ['0 6 320 220', () => `${shadow(162, 210, 136)}<path d="M52 20h216l34 70H18Z" fill="#fff" stroke="#a8999e" stroke-width=".8"/><path d="M62 27h196l25 57H37Z" fill="#cfc5c8"/>${Array.from({ length: 24 }, (_, i) => { const row = Math.floor(i / 8), gap = 23 + row * 1.8; return `<ellipse cx="${160 + (i % 8 - 3.5) * gap}" cy="${38 + row * 17}" rx="${8 + row * 0.6}" ry="${5.6 + row * 0.6}" fill="${HUE['pppppppppypppppppppppypp'[i]]}"/><ellipse cx="${160 + (i % 8 - 3.5) * gap}" cy="${38 + row * 17}" rx="${8 + row * 0.6}" ry="${5.6 + row * 0.6}" fill="url(#dip)"/>`; }).join('')}<path d="M18 90h284v110a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8Z" fill="url(#deck)" stroke="#a8999e" stroke-width=".8"/><path d="M18 90h284v5H18Z" fill="#3a1a25" opacity=".08"/><circle cx="50" cy="132" r="8" fill="${PINK}"/><circle cx="69" cy="132" r="8" fill="${YELLOW}"/><text x="42" y="182" font-size="28" font-weight="500" fill="#221a1d">OD-E3</text>`],
+  bottle: ['20 6 184 258', () => bottle('#7c1a40', PINK, 'OD-CM')],
+  bottle2: ['20 6 184 258', () => bottle('#4a3f43', '#dfe3e6', 'OD-QL')],
+  reader: ['20 28 440 268', () => `${shadow(240, 278, 196, 10)}<path d="M108 44h264a18 18 0 0 1 17 13l48 163H43L91 57a18 18 0 0 1 17-13Z" fill="url(#deck)"/><path d="M108 45h264a17 17 0 0 1 16 12" fill="none" stroke="#fff" stroke-width="2"/><path d="M43 220h394v40a16 16 0 0 1-16 16H59a16 16 0 0 1-16-16Z" fill="url(#face)"/><path d="M43 220h394" stroke="#fff" stroke-width="2.5"/><path d="M116 62h248l12 66H104Z" fill="#2c2125" stroke="#1b1316" stroke-linejoin="round" stroke-width="5"/>${readerWells}<path d="M96 145h190l5 61H81Z" fill="#1b1316" stroke="#1b1316" stroke-linejoin="round" stroke-width="7"/><text x="100" y="172" fill="#fff" font-size="22" font-weight="500">65.0°C</text><text x="98" y="196" fill="#bdb0b4" font-size="14">18:24 / 30:00</text><path d="M202 198h78" stroke="#fff" stroke-opacity=".25"/><path d="M202 194h78" stroke="${PINK}" stroke-width="2"/><path d="M202 194c30 0 26-42 74-43" fill="none" stroke="${YELLOW}" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="358" cy="176" rx="24" ry="20" fill="#b9afb2"/><ellipse cx="357" cy="173" rx="23" ry="19" fill="url(#deck)"/><path d="M357 164v8" stroke="#221a1d" stroke-width="2.5" stroke-linecap="round"/><path d="M349 168a10 9 0 1 0 16 0" fill="none" stroke="#221a1d" stroke-width="2.5" stroke-linecap="round"/><path d="M66 248h88" stroke="#3a1a25" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/><circle cx="396" cy="248" r="5" fill="${PINK}"/><circle cx="409" cy="248" r="5" fill="${YELLOW}"/>`],
+  tube: ['10 8 180 262', () => `${shadow(80, 256, 34, 7)}${shadow(150, 256, 16, 5)}<path d="M54 62h50v166a25 25 0 0 1-50 0Z" fill="#fff"/><path d="M55 148h48v80a24 24 0 0 1-48 0Z" fill="${PINK}"/><ellipse cx="79" cy="148" rx="24" ry="5" fill="#fff" opacity=".45"/><path d="M54 62h50v166a25 25 0 0 1-50 0Z" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/>${cap(48, 16, 62, 48, '#7c1a40')}<path d="M150 252V76" stroke="#cfc5c8" stroke-width="5" stroke-linecap="round"/><rect x="142" y="24" width="16" height="58" rx="8" fill="#fff"/><rect x="142" y="24" width="16" height="58" rx="8" fill="url(#round)" stroke="#a8999e" stroke-width=".8"/>`],
 };
 
 export const art = (key, label = '') =>
-  `<svg class="art" viewBox="0 12 400 290" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${ART[key]()}</svg>`;
+  `<svg class="art" viewBox="${ART[key][0]}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${ART[key][1]()}</svg>`;

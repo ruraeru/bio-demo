@@ -1,3 +1,4 @@
+import { color, onset, positives, progress } from './reaction.js';
 import { addInquiry, invalidFields, overrides } from './store.js';
 
 const lang = document.documentElement.lang;
@@ -21,6 +22,20 @@ for (const el of document.querySelectorAll('[data-product], [data-detail]')) {
   if (edit.visible) continue;
   el.hidden = true;
   if (el.dataset.detail) $('#hidden-note').hidden = false;
+}
+
+const time = $('#time');
+if (time) {
+  const wells = [...document.querySelectorAll('.well')].map((el) => [el, onset(+el.dataset.r, +el.dataset.c)]);
+  const draw = () => {
+    const m = +time.value, n = positives(m);
+    for (const [el, start] of wells) el.setAttribute('fill', color(progress(m, start)));
+    $('#minute').textContent = m;
+    $('#positive').textContent = n;
+    time.setAttribute('aria-valuetext', time.dataset.text.replace('{m}', m).replace('{n}', n));
+  };
+  time.addEventListener('input', draw);
+  draw();
 }
 
 const list = $('#list');

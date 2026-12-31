@@ -46,3 +46,12 @@ test('모든 페이지의 내부 링크가 실제 파일을 가리킨다', () =>
     }
   }
 });
+
+test('반응 모형: 시작은 모두 음성, 끝나면 변하는 중인 웰이 없다', async () => {
+  const { MINUTES, color, onset, positives, progress } = await import('../src/reaction.js');
+  assert.equal(positives(0), 0);
+  assert.equal(positives(MINUTES), 54);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) assert.ok([0, 1].includes(progress(MINUTES, onset(r, c))));
+  assert.equal(color(0), 'rgb(214 51 111)');
+  assert.equal(color(1), 'rgb(242 189 29)');
+});
